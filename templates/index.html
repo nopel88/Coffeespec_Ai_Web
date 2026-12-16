@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CoffeeSpec AI — Deteksi Cacat Biji Kopi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+  <style>
+    @keyframes blink {
+        0% { opacity: 1; }
+        50% { opacity: 0; }
+        100% { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('index') }}">
+      <img src="{{ url_for('static', filename='images/logo.jpeg') }}" alt="CoffeeSpec Logo" class="brand-logo">
+      <span><b>CoffeeSpec</b><small>AI COFFEE INSPECTOR</small></span>
+    </a>
+    <div class="side-label">MENU UTAMA</div>
+    <nav class="nav">
+      <a class="{{ 'active' if page == 'home' else '' }}" href="{{ url_for('index') }}"><span>⌂</span> Beranda</a>
+      <a class="{{ 'active' if page in ['scan','result'] else '' }}" href="{{ url_for('scan') }}"><span>◎</span> Scan / Deteksi <em>AI</em></a>
+      <a class="{{ 'active' if page == 'history' else '' }}" href="{{ url_for('history_page') }}"><span>◷</span> Riwayat Scan</a>
+      <a class="{{ 'active' if page == 'guide' else '' }}" href="{{ url_for('guide') }}"><span>☷</span> Panduan</a>
+    </nav>
+    <div class="side-label side-label-lower">PREFERENSI</div>
+    <nav class="nav">
+      <a class="{{ 'active' if page == 'settings' else '' }}" href="{{ url_for('settings') }}"><span>⚙</span> Pengaturan</a>
+      <a class="{{ 'active' if page == 'profile' else '' }}" href="{{ url_for('profile') }}"><span>ⓘ</span> Tentang Aplikasi</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="status-dot"></div><div><b>Model AI Aktif</b><small>YOLOv8n · Mode lokal</small></div>
+    </div>
+    <div class="sidebar-foot">COFFEESPEC AI <span>v1.0.0</span></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="menu-toggle" id="menuToggle" aria-label="Buka menu">☰</button>
+      <div class="crumb">Workspace <span>/</span> <b>
+        {% if page == 'home' %}Beranda{% elif page == 'scan' %}Scan / Deteksi{% elif page == 'result' %}Hasil Deteksi{% elif page == 'history' %}Riwayat Scan{% elif page == 'guide' %}Panduan{% elif page == 'settings' %}Pengaturan{% else %}Tentang Aplikasi{% endif %}
+      </b></div>
+      <div class="top-right"><span class="online"><i></i> Sistem siap</span><div class="avatar">CS</div></div>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="flash-wrap">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+    {% endwith %}
+
+    {% if page == 'home' %}
+    <section class="page">
+      <div class="welcome-row">
+        <div><p class="eyebrow">DASHBOARD OVERVIEW</p><h1>Selamat datang di <span>CoffeeSpec AI.</span></h1><p class="muted">Periksa kualitas biji kopi dengan bantuan computer vision.</p></div>
+        <a class="button primary" href="{{ url_for('scan') }}">＋ Mulai Deteksi</a>
+      </div>
+      <section class="hero">
+        <div class="hero-copy"><span class="pill pill-light">AI-POWERED INSPECTION</span><h2>Kenali kualitas.<br><i>Jaga cita rasa.</i></h2><p>Unggah gambar biji kopi dan biarkan model AI mendeteksi indikasi cacat secara cepat.</p><a href="{{ url_for('scan') }}" class="button white">Coba deteksi sekarang <span>→</span></a></div>
+        <div class="hero-art"><div class="ring ring-one"></div><div class="ring ring-two"></div><div class="bean bean-one">◒</div><div class="bean bean-two">◒</div><div class="bean bean-three">◒</div><div class="art-label"><span class="status-dot"></span> YOLOv8n <small>MODEL AKTIF</small></div></div>
+      </section>
+      
+      <div class="section-heading"><div><h2>Ringkasan pemeriksaan</h2><p class="muted">Berdasarkan riwayat yang tersimpan di perangkat ini.</p></div><a class="text-link" href="{{ url_for('history_page') }}">Lihat riwayat →</a></div>
+      <div class="stats-grid">
+        <article class="stat-card"><div class="stat-icon coffee-icon">◒</div><span>Total pemeriksaan</span><strong>{{ total_scans }}</strong><small>Gambar telah dianalisis</small></article>
+        <article class="stat-card"><div class="stat-icon scan-icon">◎</div><span>Objek terdeteksi</span><strong>{{ total_objects }}</strong><small>Total objek dari riwayat</small></article>
+        <article class="stat-card"><div class="stat-icon model-icon">✳</div><span>Model aktif</span><strong class="model-stat">{{ model_name }}</strong><small>Inferensi menggunakan CPU</small></article>
+      </div>
+
+      <div class="panel" style="margin-top: 20px; background: linear-gradient(135deg, #fdfbf7, #f4ebe1);">
+          <div class="panel-heading">
+              <div>
+                  <h3>☕ Tahukah Kamu?</h3>
+                  <p class="muted">Fakta unik seputar biji kopi dan prosesnya.</p>
+              </div>
+              <button id="btnNextFact" class="button secondary" style="padding: 8px 15px; font-size: 13px;">Ganti Fakta ↻</button>
+          </div>
+          <p id="coffeeFactText" style="font-size: 16px; font-style: italic; color: #503326; line-height: 1.6; margin-top: 15px;">
+          </p>
+      </div>
+
+      <div class="content-grid">
+        <section class="panel">
+          <div class="panel-heading"><div><h3>Pemeriksaan terbaru</h3><p class="muted">Aktivitas deteksi terakhir</p></div><a class="text-link" href="{{ url_for('history_page') }}">Semua</a></div>
+          {% if history %}
+          <div class="recent-list">{% for item in history %}
+            <a class="recent-item" href="{{ url_for('history_detail', scan_id=item.id) }}">
+              <div class="mini-thumb">☕</div><div class="recent-info"><b>{{ item.original_name }}</b><small>{{ item.created_at }}</small></div><span class="count-badge">{{ item.detection_count }} objek</span><span class="chevron">›</span>
+            </a>
+          {% endfor %}</div>
+          {% else %}
+          <div class="empty-state"><div class="empty-icon">◷</div><b>Belum ada pemeriksaan</b><p>Hasil deteksi yang kamu lakukan akan muncul di sini.</p><a class="button secondary" href="{{ url_for('scan') }}">Mulai pemeriksaan</a></div>
+          {% endif %}
+        </section>
+        <section class="panel class-panel"><div class="panel-heading"><div><h3>Kelas deteksi</h3><p class="muted">Kategori yang dikenali model</p></div></div>
+          <div class="class-row"><span class="class-dot good"></span><span>Good</span><small>Biji kopi baik</small></div>
+          <div class="class-row"><span class="class-dot black"></span><span>Black</span><small>Cacat hitam</small></div>
+          <div class="class-row"><span class="class-dot broken"></span><span>Broken Chipped</span><small>Pecah / terkelupas</small></div>
+          <div class="class-row"><span class="class-dot insect"></span><span>Insect Damage</span><small>Kerusakan serangga</small></div>
+          <div class="note-box"><b>Catatan</b><p>Hasil AI merupakan bantuan pemeriksaan. Pastikan pencahayaan cukup dan gunakan foto yang jelas.</p></div>
+        </section>
+      </div>
+    </section>
+
+    {% elif page == 'scan' %}
+    <section class="page narrow-page">
+      <p class="eyebrow">AI INSPECTION</p><h1>Scan biji kopi</h1><p class="muted page-intro">Unggah gambar untuk mendeteksi objek dan melihat indikasi kelas cacatnya.</p>
+      <form class="panel scan-panel" action="{{ url_for('scan') }}" method="POST" enctype="multipart/form-data">
+        <!-- Tombol Buka Kamera -->
+<div style="text-align: center; margin-bottom: 20px;">
+    <button type="button" id="btnOpenCamera" class="button secondary" style="width: 100%;">
+        📷 Buka Kamera (Live)
+    </button>
+</div>
+
+<div id="cameraContainer" style="display: none; margin-bottom: 20px; text-align: center;">
+    <video id="videoElement" autoplay playsinline style="width: 100%; max-width: 500px; border-radius: 12px; border: 2px solid #503326;"></video>
+    <div style="margin-top: 10px; display: flex; gap: 10px; justify-content: center;">
+        <button type="button" id="btnCapture" class="button primary">📸 Ambil Gambar</button>
+        <button type="button" id="btnCloseCamera" class="button secondary">Batal</button>
+    </div>
+</div>
+        <label class="dropzone" id="dropzone" for="imageInput">
+          <input type="file" id="imageInput" name="image" accept=".jpg,.jpeg,.png,.webp" required>
+          <div class="upload-icon">↑</div><h3>Letakkan gambar di sini</h3><p>atau <span>pilih file dari perangkat</span></p><small>JPG, PNG, WEBP · Maksimal 10 MB</small>
+          <img id="preview" alt="Preview foto" hidden>
+        </label>
+        <div class="scan-tip"><span>ⓘ</span><p><b>Tips foto:</b> gunakan pencahayaan merata, fokus tajam, dan hindari biji kopi yang saling menutupi.</p></div>
+        <button class="button primary full-button" id="submitScan" type="submit">◎ Analisis gambar</button>
+      </form>
+      <div class="privacy-note">Gambar diproses oleh model YOLOv8 yang berjalan di komputer ini.</div>
+    </section>
+
+    {% elif page == 'result' %}
+    <section class="page">
+      <p class="eyebrow">INSPECTION REPORT</p><div class="result-title-row"><div><h1>Hasil deteksi</h1><p class="muted">{{ original_name }} · {{ created_at }}</p></div><a class="button secondary" href="{{ url_for('scan') }}">＋ Scan baru</a></div>
+      <div class="result-grid">
+        <section class="panel result-visual"><div class="panel-heading"><div><h3>Visualisasi deteksi</h3><p class="muted">Kotak menunjukkan objek yang dikenali model.</p></div><span class="pill">YOLOv8n</span></div><img class="detected-image" src="{{ url_for('static', filename=result_image) }}" alt="Hasil deteksi"></section>
+        <section class="panel result-summary"><p class="eyebrow">RINGKASAN</p><div class="result-total">{{ detections|length }} <span>objek</span></div><p class="muted">terdeteksi pada gambar</p><div class="summary-divider"></div><div class="summary-line"><span>Ambang confidence</span><b>{{ (confidence * 100)|round|int }}%</b></div><div class="summary-line"><span>Waktu pemeriksaan</span><b>{{ created_at }}</b></div><div class="summary-divider"></div><h3>Detail objek</h3>
+          {% if detections %}
+          {% for detection in detections %}
+          <div class="detection-line">
+            <div>
+              <span class="class-dot {{ 'good' if detection.name == 'Good' else 'black' if detection.name == 'Black' else 'broken' if detection.name == 'Broken Chipped' else 'insect' }}"></span>
+              <b>{{ detection.name }}</b>
+            </div>
+            <strong>{{ detection.confidence }}%</strong>
+          </div>
+          {% endfor %}
+          {% else %}
+          <div class="empty-state compact"><p>Tidak ada objek terdeteksi. Coba gambar yang lebih jelas atau turunkan confidence.</p>
+          </div>
+          {% endif %}
+
+          {% if summary_explanations %}
+          <div class="summary-divider"></div>
+          <h3>Ringkasan Penjelasan</h3>
+          {% for item in summary_explanations %}
+          <div class="note-box" style="margin-top:10px;">
+            <b>{{ item.kelas }}</b>
+            <p><strong>Penyebab:</strong> {{ item.penyebab }}</p>
+            <p><strong>Dampak:</strong> {{ item.dampak }}</p>
+          </div>
+          {% endfor %}
+          {% endif %}
+          
+          <a class="button primary full-button" href="{{ url_for('history_detail', scan_id=scan_id) }}">Lihat detail tersimpan</a>
+        </section>
+      </div>
+      <div class="note-box result-note"><b>Interpretasi hasil</b><p>Confidence adalah tingkat keyakinan model pada setiap deteksi, bukan persentase akurasi keseluruhan sistem. Periksa kembali hasil pada foto asli.</p></div>
+    </section>
+
+    {% elif page == 'history' %}
+    <section class="page">
+      <p class="eyebrow">YOUR INSPECTIONS</p>
+      <div class="result-title-row">
+        <div><h1>Riwayat scan</h1><p class="muted">Daftar pemeriksaan yang tersimpan secara lokal.</p></div>
+        <a class="button primary" href="{{ url_for('export_history') }}">↓ Ekspor CSV</a>
+      </div>
+      <section class="panel history-panel">
+        <div class="history-toolbar">
+          <input id="historySearch" type="search" placeholder="Cari nama file atau kelas...">
+          <span class="muted">{{ history|length }} catatan</span>
+        </div>
+        {% if history %}
+        <div class="table-wrap">
+          <table id="historyTable">
+            <thead>
+              <tr>
+                <th>Gambar / file</th>
+                <th>Waktu</th>
+                <th>Jumlah objek</th>
+                <th>Kelas terdeteksi</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in history %}
+              <tr data-search="{{ (item.original_name ~ ' ' ~ (item.detections|map(attribute='name')|join(' ')))|lower }}">
+                <td><div class="table-file"><div class="mini-thumb">☕</div><b>{{ item.original_name }}</b></div></td>
+                <td>{{ item.created_at }}</td>
+                <td><span class="count-badge">{{ item.detection_count }} objek</span></td>
+                <td>{% if item.detections %}{{ item.detections|map(attribute='name')|unique|join(', ') }}{% else %}Tidak ada{% endif %}</td>
+                <td>
+                  <a class="text-link" href="{{ url_for('history_detail', scan_id=item.id) }}">Detail →</a>
+                  <form method="POST" action="{{ url_for('delete_history', scan_id=item.id) }}" style="display:inline;" onsubmit="return confirm('Hapus riwayat ini?');">
+                    <button type="submit" class="text-link danger-link" title="Hapus">🗑 Hapus</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <div class="empty-icon">◷</div>
+          <b>Riwayat masih kosong</b>
+          <p>Lakukan scan pertama untuk mulai mengisi riwayat.</p>
+          <a class="button primary" href="{{ url_for('scan') }}">Mulai scan</a>
+        </div>
+        {% endif %}
+      </section>
+    </section>
+
+    {% elif page == 'guide' %}
+    <section class="page narrow-page"><p class="eyebrow">HELP CENTER</p><h1>Panduan penggunaan</h1><p class="muted page-intro">Ikuti langkah sederhana untuk mendapatkan hasil deteksi yang lebih baik.</p>
+      <div class="panel guide-list">
+        <article class="guide-step"><div class="step-number">01</div><div><h3>Siapkan foto</h3><p>Gunakan foto biji kopi dengan fokus jelas, pencahayaan merata, dan latar yang tidak terlalu ramai.</p></div></article>
+        <article class="guide-step"><div class="step-number">02</div><div><h3>Unggah gambar</h3><p>Buka menu Scan / Deteksi lalu pilih file JPG, PNG, atau WEBP dengan ukuran maksimal 10 MB.</p></div></article>
+        <article class="guide-step"><div class="step-number">03</div><div><h3>Atur confidence</h3><p>Nilai awal 25%. Naikkan untuk deteksi lebih selektif atau turunkan jika objek terlihat terlewat.</p></div></article>
+        <article class="guide-step"><div class="step-number">04</div><div><h3>Baca hasil</h3><p>Periksa kotak deteksi, nama kelas, dan confidence. Hasil bisa berbeda bergantung kualitas foto.</p></div></article>
+        <article class="guide-step"><div class="step-number">05</div><div><h3>Simpan dokumentasi</h3><p>Riwayat tersimpan di database lokal dan dapat diekspor ke CSV untuk dokumentasi.</p></div></article>
+      </div>
+      <div class="note-box"><b>Perlu diingat</b><p>Model ini merupakan alat bantu. Evaluasi lebih lanjut dengan foto dari kondisi nyata diperlukan sebelum digunakan sebagai penentu mutu final.</p></div>
+    </section>
+
+    {% elif page == 'settings' %}
+    <section class="page narrow-page">
+      <p class="eyebrow">PREFERENCES</p>
+      <h1>Pengaturan</h1>
+      <p class="muted page-intro">Kelola konfigurasi deteksi dan informasi aplikasi CoffeeSpec AI.</p>
+
+      <form method="POST" action="{{ url_for('settings') }}">
+        <section class="panel">
+          <h3>Pengaturan Deteksi</h3>
+
+          <div class="setting-row">
+            <div>
+              <b>Confidence Default</b>
+              <p class="muted">Nilai awal tingkat keyakinan deteksi.</p>
+            </div>
+            <strong><output id="settingConfidenceValue">{{ settings_data.confidence }}%</output></strong>
+          </div>
+
+          <input type="range" id="settingConfidence" name="confidence" min="5" max="95" step="5" value="{{ settings_data.confidence }}" style="width:100%;">
+
+          <div class="setting-row">
+            <div>
+              <b>Resolusi Gambar</b>
+              <p class="muted">Ukuran gambar untuk proses inferensi YOLO.</p>
+            </div>
+            <select name="imgsz">
+              {% for size in [320, 640, 960, 1280] %}
+              <option value="{{ size }}" {% if settings_data.imgsz == size %}selected{% endif %}>{{ size }} px</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:20px;">
+            <button type="submit" class="button primary">Simpan Pengaturan</button>
+            <button type="submit" name="action" value="reset" class="button secondary" onclick="return confirm('Reset semua pengaturan?')">Reset</button>
+          </div>
+        </section>
+      </form>
+
+      <section class="panel">
+        <h3>Informasi Model AI</h3>
+        <div class="setting-row"><b>Nama Model</b><span>YOLOv8n</span></div>
+        <div class="setting-row"><b>Perangkat</b><span>CPU</span></div>
+        <div class="setting-row"><b>Jumlah Kelas</b><span>4 kelas</span></div>
+        <p class="muted">Kelas deteksi:</p>
+        {% for class_name in model_classes %}
+        <div class="setting-row"><span>{{ class_name }}</span></div>
+        {% endfor %}
+      </section>
+
+      <section class="panel">
+        <h3>Informasi Aplikasi</h3>
+        <div class="setting-row"><b>Nama Aplikasi</b><span>CoffeeSpec AI</span></div>
+        <div class="setting-row"><b>Backend</b><span>Python Flask</span></div>
+        <div class="setting-row"><b>Database</b><span>SQLite</span></div>
+      </section>
+    </section>
+
+    {% elif page == 'profile' %}
+    <section class="page narrow-page"><p class="eyebrow">ABOUT THE PROJECT</p><h1>Tentang CoffeeSpec AI</h1><p class="muted page-intro">Aplikasi web untuk demonstrasi deteksi kecacatan biji kopi berbasis computer vision.</p>
+      <section class="profile-hero"><div class="profile-mark">◒</div><h2>CoffeeSpec AI</h2><p>AI-powered coffee bean inspection</p><span class="pill pill-light">VERSI 1.0.0</span></section>
+      <section class="panel about-panel"><h3>Teknologi yang digunakan</h3><div class="tech-row"><span>Model deteksi</span><b>YOLOv8 · Ultralytics</b></div><div class="tech-row"><span>Backend</span><b>Python · Flask</b></div><div class="tech-row"><span>Frontend</span><b>HTML · CSS · JavaScript</b></div><div class="tech-row"><span>Penyimpanan riwayat</span><b>SQLite</b></div><div class="tech-row"><span>Kategori model</span><b>4 kelas</b></div></section>
+      <div class="note-box"><b>Catatan penelitian</b><p>Aplikasi ini merupakan prototipe. Hasil deteksi dan metrik evaluasi model perlu dilaporkan secara terpisah dalam dokumentasi penelitian.</p></div>
+    </section>
+    {% endif %}
+    <footer class="app-footer">CoffeeSpec AI <span>·</span> Sistem deteksi kecacatan biji kopi <span>·</span> Berjalan lokal</footer>
+  </main>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+        
+        const settingSlider = document.getElementById("settingConfidence");
+        const settingOutput = document.getElementById("settingConfidenceValue");
+        if (settingSlider && settingOutput) {
+          settingSlider.addEventListener("input", function () {
+            settingOutput.textContent = this.value + "%";
+          });
+        }
+
+        const historySearch = document.getElementById("historySearch");
+        if (historySearch) {
+          historySearch.addEventListener("input", function () {
+            const keyword = this.value.toLowerCase();
+            document.querySelectorAll("#historyTable tbody tr").forEach(row => {
+              row.style.display = row.textContent.toLowerCase().includes(keyword) ? "" : "none";
+            });
+          });
+        }
+
+        const coffeeFacts = [
+          "kopi konon pertama kali ditemukan di Ethiopia pada abad ke-9 oleh penggembala bernama Kaldi yang melihat kambingnya jadi super aktif setelah makan buah kopi.",
+          "Kopi pernah dilarang atau dibatasi di beberapa tempat pada masa lalu, seperti di Mekkah (1511) dan Inggris di bawah Raja Charles II (1675)",
+          "Bukan kacang, tapi biji buah: Disebut bean karena bentuknya mirip kacang, padahal secara botani ini adalah inti/biji di dalam buah kopi (coffee cherry).",
+          "Green bean yang belum disangrai berwarna hijau pucat dan aromanya belum seperti kopi pada umumnya. Warna cokelat dan aroma khas baru muncul lewat proses roasting.",
+          "Satu pohon kopi umumnya perlu waktu sekitar 3–4 tahun sebelum bisa menghasilkan panen pertama.",
+          "Biji kopi sebenarnya adalah biji dari buah ceri kopi, bukan kacang-kacangan.",
+          "Kopi 'Black' atau biji hitam terjadi karena fermentasi berlebih yang menimbulkan rasa apek.",
+          "Suhu air ideal untuk menyeduh kopi adalah sekitar 90-96 derajat Celsius.",
+          "Kafein dalam kopi bekerja dengan memblokir reseptor adenosin di otak, sehingga kita tidak merasa kantuk.",
+          "Indonesia adalah salah satu produsen kopi terbesar di dunia, dengan kopi Arabika dan Robusta sebagai jenis utamanya.",
+          "Biji kopi yang pecah (Broken) membuat rasa kopi jadi tidak konsisten karena proses sangrai yang tidak merata.",
+          "Proses 'cupping' adalah standar profesional untuk menilai kualitas rasa dan aroma kopi.",
+          "Satu biji kopi 'Full Black' saja dapat merusak cita rasa satu cangkir kopi (standar Specialty Coffee)."
+        ];
+
+        const factText = document.getElementById('coffeeFactText');
+        const btnNextFact = document.getElementById('btnNextFact');
+        
+        let typingTimeout;
+        let currentFactIndex = -1;
+
+        if (factText) {
+            factText.innerHTML = '<span id="typed-text"></span><span id="cursor" style="font-weight:bold; color:#503326; animation: blink 1s infinite;">|</span>';
+        }
+
+        const typedText = document.getElementById('typed-text');
+
+        function typeWriter(text, i, fnCallback) {
+            if (i < text.length) {
+                typedText.innerHTML = text.substring(0, i + 1);
+                typingTimeout = setTimeout(function() {
+                    typeWriter(text, i + 1, fnCallback);
+                }, 30); 
+            } else if (typeof fnCallback == 'function') {
+                setTimeout(fnCallback, 3000); 
+            }
+        }
+
+        function backspace(text, i, fnCallback) {
+            if (i >= 0) {
+                typedText.innerHTML = text.substring(0, i);
+                typingTimeout = setTimeout(function() {
+                    backspace(text, i - 1, fnCallback);
+                }, 15); // Kecepatan hapus (lebih cepat)
+            } else if (typeof fnCallback == 'function') {
+                setTimeout(fnCallback, 500); // Jeda sebelum ngetik fakta baru
+            }
+        }
+
+        function changeFact() {
+            clearTimeout(typingTimeout);
+            const currentText = typedText.innerHTML;
+            backspace(currentText, currentText.length, function() {
+                let newIndex = Math.floor(Math.random() * coffeeFacts.length);
+                while (newIndex === currentFactIndex && coffeeFacts.length > 1) {
+                    newIndex = Math.floor(Math.random() * coffeeFacts.length);
+                }
+                currentFactIndex = newIndex;
+                typeWriter(coffeeFacts[currentFactIndex], 0, function() {
+                });
+            });
+        }
+
+        if (btnNextFact && factText) {
+            btnNextFact.addEventListener('click', changeFact);
+            
+            setTimeout(function() {
+                changeFact();
+            }, 500); 
+        }
+
+                // --- 4. SCRIPT KAMERA LIVE ---
+        const btnOpenCamera = document.getElementById("btnOpenCamera");
+        const cameraContainer = document.getElementById("cameraContainer");
+        const videoElement = document.getElementById("videoElement");
+        const btnCapture = document.getElementById("btnCapture");
+        const btnCloseCamera = document.getElementById("btnCloseCamera");
+        const dropzone = document.getElementById("dropzone");
+        const input = document.getElementById("imageInput");
+        const preview = document.getElementById("preview");
+        
+        let stream = null;
+
+        if (btnOpenCamera) {
+            btnOpenCamera.addEventListener("click", async () => {
+                try {
+                    // Minta izin akses kamera ke browser
+                    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+                    videoElement.srcObject = stream;
+                    cameraContainer.style.display = "block";
+                    dropzone.style.display = "none"; // Sembunyiin dropzone upload
+                    btnOpenCamera.style.display = "none"; // Sembunyiin tombol buka kamera
+                } catch (err) {
+                    alert("Gagal mengakses kamera. Pastikan lo udah ngasih izin akses kamera di browser.");
+                    console.error(err);
+                }
+            });
+        }
+
+        if (btnCloseCamera) {
+            btnCloseCamera.addEventListener("click", () => {
+                if (stream) {
+                    stream.getTracks().forEach(track => track.stop()); // Matiin kamera
+                }
+                cameraContainer.style.display = "none";
+                dropzone.style.display = "block";
+                btnOpenCamera.style.display = "block";
+            });
+        }
+
+        if (btnCapture) {
+            btnCapture.addEventListener("click", () => {
+                // Bikin canvas buat nangkep gambar dari video
+                const canvas = document.createElement("canvas");
+                canvas.width = videoElement.videoWidth;
+                canvas.height = videoElement.videoHeight;
+                const ctx = canvas.getContext("2d");
+                ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+
+                // Convert gambar jadi file (Blob)
+                canvas.toBlob((blob) => {
+                    // Masukin gambar ke input form (biar bisa disubmit ke Flask)
+                    const file = new File([blob], "kamera_capture.jpg", { type: "image/jpeg" });
+                    const dataTransfer = new DataTransfer();
+                    dataTransfer.items.add(file);
+                    input.files = dataTransfer.files;
+                    
+                    // Trigger event change biar preview-nya muncul
+                    input.dispatchEvent(new Event("change"));
+                    
+                    // Matiin kamera & balikin tampilan
+                    if (stream) stream.getTracks().forEach(track => track.stop());
+                    cameraContainer.style.display = "none";
+                    dropzone.style.display = "block";
+                    btnOpenCamera.style.display = "block";
+                }, "image/jpeg", 0.9);
+            });
+        }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,364 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panduan | CoffeeSpec AI</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f7f5f1;
+            color: #30251f;
+        }
+
+        nav {
+            background: white;
+            padding: 20px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #eee5dd;
+        }
+
+        .brand {
+            font-size: 21px;
+            font-weight: bold;
+            color: #503326;
+        }
+
+        nav a {
+            color: #604b3e;
+            text-decoration: none;
+            margin-left: 20px;
+            font-size: 14px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 45px auto;
+            padding: 0 20px;
+        }
+
+        .eyebrow {
+            color: #a77d57;
+            font-size: 11px;
+            letter-spacing: 2px;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
+        h1 {
+            font-family: Georgia, serif;
+            font-size: 38px;
+            margin-bottom: 12px;
+        }
+
+        .muted {
+            color: #8b817a;
+            line-height: 1.7;
+        }
+
+        .hero {
+            background: #503326;
+            color: white;
+            padding: 35px;
+            border-radius: 18px;
+            margin: 28px 0;
+        }
+
+        .hero p {
+            color: #eadfd6;
+            line-height: 1.8;
+            margin-top: 12px;
+        }
+
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
+            margin: 25px 0;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #eee8e2;
+            border-radius: 15px;
+            padding: 24px;
+        }
+
+        .number {
+            color: #a77d57;
+            font-weight: bold;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .card h3 {
+            margin-bottom: 12px;
+        }
+
+        .card p, .card li {
+            color: #81766e;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .card ul {
+            padding-left: 20px;
+        }
+
+        .classes {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 18px;
+        }
+
+        .class-item {
+            background: #f8f5f1;
+            padding: 17px;
+            border-radius: 10px;
+        }
+
+        .class-item strong {
+            display: block;
+            margin-bottom: 6px;
+            color: #503326;
+        }
+
+        .note {
+            background: #fff8eb;
+            border: 1px solid #efdfc6;
+            padding: 22px;
+            border-radius: 13px;
+            margin-top: 25px;
+            line-height: 1.8;
+            color: #735b43;
+            font-size: 14px;
+        }
+
+        .button {
+            display: inline-block;
+            background: #503326;
+            color: white;
+            padding: 13px 20px;
+            border-radius: 9px;
+            text-decoration: none;
+            margin-top: 25px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px;
+            color: #9b9188;
+            font-size: 12px;
+        }
+
+        @media (max-width: 650px) {
+            .steps, .classes {
+                grid-template-columns: 1fr;
+            }
+
+            nav {
+                align-items: flex-start;
+                gap: 15px;
+                flex-direction: column;
+            }
+
+            nav a {
+                margin: 0 12px 0 0;
+            }
+
+            h1 {
+                font-size: 31px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<nav>
+    <div class="brand">☕ CoffeeSpec AI</div>
+
+    <div>
+        <a href="{{ url_for('scan') }}">Scan</a>
+        <a href="{{ url_for('history_page') }}">Riwayat</a>
+        <a href="{{ url_for('guide') }}">Panduan</a>
+    </div>
+</nav>
+
+<main class="container">
+
+    <p class="eyebrow">USER GUIDE</p>
+
+    <h1>Panduan Penggunaan</h1>
+
+    <p class="muted">
+        Pelajari cara menggunakan CoffeeSpec AI untuk
+        melakukan pemeriksaan dan mendeteksi kategori
+        biji kopi menggunakan teknologi YOLOv8.
+    </p>
+
+    <section class="hero">
+        <h2>Selamat Datang di CoffeeSpec AI ☕</h2>
+
+        <p>
+            CoffeeSpec AI merupakan aplikasi berbasis web
+            untuk mendeteksi objek biji kopi dan
+            mengidentifikasi kategori berdasarkan model
+            YOLOv8 yang telah dilatih menggunakan dataset.
+        </p>
+    </section>
+
+    <h2>Alur Penggunaan Aplikasi</h2>
+
+    <section class="steps">
+
+        <div class="card">
+            <div class="number">LANGKAH 01</div>
+            <h3>Siapkan Gambar</h3>
+            <p>
+                Siapkan foto biji kopi dengan format JPG,
+                JPEG, PNG, atau WEBP. Usahakan objek terlihat
+                jelas dan memiliki pencahayaan yang cukup.
+            </p>
+        </div>
+
+        <div class="card">
+            <div class="number">LANGKAH 02</div>
+            <h3>Unggah Gambar</h3>
+            <p>
+                Buka menu Scan / Deteksi, kemudian pilih
+                gambar biji kopi dari perangkat.
+            </p>
+        </div>
+
+        <div class="card">
+            <div class="number">LANGKAH 03</div>
+            <h3>Proses Deteksi</h3>
+            <p>
+                Jalankan proses pemeriksaan. Sistem akan
+                mengirimkan gambar ke model YOLOv8 untuk
+                melakukan prediksi.
+            </p>
+        </div>
+
+        <div class="card">
+            <div class="number">LANGKAH 04</div>
+            <h3>Lihat Hasil</h3>
+            <p>
+                Hasil pemeriksaan menampilkan visualisasi
+                bounding box, nama kelas, confidence,
+                dan jumlah objek yang terdeteksi.
+            </p>
+        </div>
+
+        <div class="card">
+            <div class="number">LANGKAH 05</div>
+            <h3>Buka Riwayat</h3>
+            <p>
+                Hasil pemeriksaan yang berhasil disimpan
+                dapat dilihat kembali melalui menu Riwayat.
+            </p>
+        </div>
+
+        <div class="card">
+            <div class="number">LANGKAH 06</div>
+            <h3>Ekspor Data</h3>
+            <p>
+                Pengguna dapat mengunduh catatan pemeriksaan
+                dalam format CSV melalui halaman Riwayat Scan.
+            </p>
+        </div>
+
+    </section>
+
+    <section class="card">
+        <h2>Kategori Deteksi</h2>
+
+        <p class="muted" style="margin-top: 10px;">
+            Model menggunakan empat kelas sesuai konfigurasi
+            dataset pelatihan.
+        </p>
+
+        <div class="classes">
+            <div class="class-item">
+                <strong>Black</strong>
+                Kategori biji kopi Black.
+            </div>
+
+            <div class="class-item">
+                <strong>Broken Chipped</strong>
+                Kategori biji kopi Broken Chipped.
+            </div>
+
+            <div class="class-item">
+                <strong>Good</strong>
+                Kategori biji kopi Good.
+            </div>
+
+            <div class="class-item">
+                <strong>Insect Damage</strong>
+                Kategori biji kopi Insect Damage.
+            </div>
+        </div>
+    </section>
+
+    <section class="card" style="margin-top: 20px;">
+        <h2>Memahami Hasil Deteksi</h2>
+
+        <ul style="margin-top: 15px;">
+            <li>
+                <strong>Bounding Box:</strong>
+                Kotak yang menunjukkan lokasi objek
+                yang dikenali model.
+            </li>
+
+            <li>
+                <strong>Nama Kelas:</strong>
+                Kategori yang diprediksi untuk objek.
+            </li>
+
+            <li>
+                <strong>Confidence:</strong>
+                Nilai keyakinan model terhadap prediksi,
+                bukan jaminan bahwa prediksi tersebut benar.
+            </li>
+
+            <li>
+                <strong>Jumlah Objek:</strong>
+                Jumlah bounding box yang berhasil
+                dihasilkan model.
+            </li>
+        </ul>
+    </section>
+
+    <div class="note">
+        <strong>Catatan:</strong>
+        Hasil deteksi merupakan prediksi model berdasarkan
+        data dan kelas yang digunakan dalam proses pelatihan.
+        Hasil aplikasi tidak menggantikan pemeriksaan mutu
+        kopi secara profesional.
+    </div>
+
+    <a href="{{ url_for('scan') }}" class="button">
+        Mulai Scan Sekarang →
+    </a>
+
+</main>
+
+<footer>
+    CoffeeSpec AI — Coffee Bean Defect Detection System
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,292 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Riwayat Scan | CoffeeSpec AI</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f7f5f1;
+            color: #30251f;
+        }
+
+        nav {
+            background: white;
+            padding: 20px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #eee5dd;
+        }
+
+        .brand {
+            font-size: 21px;
+            font-weight: bold;
+            color: #503326;
+        }
+
+        nav a {
+            color: #604b3e;
+            text-decoration: none;
+            margin-left: 20px;
+            font-size: 14px;
+        }
+
+        .container {
+            max-width: 1150px;
+            margin: 45px auto;
+            padding: 0 20px;
+        }
+
+        .eyebrow {
+            color: #a77d57;
+            font-size: 11px;
+            letter-spacing: 2px;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
+        h1 {
+            font-family: Georgia, serif;
+            font-size: 38px;
+            margin-bottom: 10px;
+        }
+
+        .muted {
+            color: #8b817a;
+            font-size: 14px;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 25px 0;
+            flex-wrap: wrap;
+        }
+
+        input {
+            padding: 12px 15px;
+            border: 1px solid #e5dcd4;
+            border-radius: 9px;
+            width: 300px;
+            max-width: 100%;
+        }
+
+        .button {
+            display: inline-block;
+            background: #503326;
+            color: white;
+            padding: 12px 18px;
+            border-radius: 9px;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .panel {
+            background: white;
+            border: 1px solid #eee8e2;
+            border-radius: 15px;
+            padding: 20px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 700px;
+        }
+
+        th, td {
+            padding: 16px 12px;
+            border-bottom: 1px solid #f0ece8;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        th {
+            color: #927d6d;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+
+        .count {
+            background: #f4eee7;
+            padding: 7px 10px;
+            border-radius: 20px;
+            color: #79553d;
+        }
+
+        .detail {
+            color: #986b46;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .empty {
+            padding: 50px 15px;
+            text-align: center;
+            color: #93877d;
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px;
+            color: #9b9188;
+            font-size: 12px;
+        }
+    </style>
+</head>
+
+<body>
+
+<nav>
+    <div class="brand">☕ CoffeeSpec AI</div>
+
+    <div>
+        <a href="{{ url_for('scan') }}">Scan</a>
+        <a href="{{ url_for('history_page') }}">Riwayat</a>
+        <a href="{{ url_for('guide') }}">Panduan</a>
+    </div>
+</nav>
+
+<main class="container">
+
+    <p class="eyebrow">YOUR INSPECTIONS</p>
+
+    <h1>Riwayat Scan</h1>
+
+    <p class="muted">
+        Daftar pemeriksaan biji kopi yang tersimpan
+        dalam database CoffeeSpec AI.
+    </p>
+
+    <div class="toolbar">
+
+        <input
+            type="search"
+            id="historySearch"
+            placeholder="Cari nama file atau kelas..."
+        >
+
+        <a class="button"
+           href="{{ url_for('export_history') }}">
+            ↓ Ekspor CSV
+        </a>
+
+    </div>
+
+    <section class="panel">
+
+        <p class="muted" style="margin-bottom: 20px;">
+            Total {{ history|length }} pemeriksaan tersimpan
+        </p>
+
+        {% if history %}
+
+        <table id="historyTable">
+
+            <thead>
+                <tr>
+                    <th>Nama File</th>
+                    <th>Waktu Pemeriksaan</th>
+                    <th>Jumlah Objek</th>
+                    <th>Kelas Terdeteksi</th>
+                    <th>Detail</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for item in history %}
+
+                <tr>
+                    <td>
+                        <strong>{{ item.original_name }}</strong>
+                    </td>
+
+                    <td>{{ item.created_at }}</td>
+
+                    <td>
+                        <span class="count">
+                            {{ item.detection_count }} objek
+                        </span>
+                    </td>
+
+                    <td>
+                        {% if item.detections %}
+                            {{ item.detections
+                                |map(attribute='name')
+                                |unique
+                                |join(', ') }}
+                        {% else %}
+                            Tidak ada deteksi
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <a class="detail"
+                           href="{{ url_for('history_detail', scan_id=item.id) }}">
+                            Lihat Detail →
+                        </a>
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+        </table>
+
+        {% else %}
+
+        <div class="empty">
+            <h2>☕</h2>
+            <h3>Belum ada riwayat pemeriksaan</h3>
+            <p style="margin-top: 10px;">
+                Silakan lakukan scan biji kopi terlebih dahulu.
+            </p>
+            <br>
+            <a href="{{ url_for('scan') }}" class="button">
+                Mulai Scan
+            </a>
+        </div>
+
+        {% endif %}
+
+    </section>
+
+</main>
+
+<footer>
+    CoffeeSpec AI — Coffee Bean Defect Detection System
+</footer>
+
+<script>
+    const searchInput = document.getElementById("historySearch");
+
+    searchInput.addEventListener("input", function () {
+        const keyword = this.value.toLowerCase();
+
+        document.querySelectorAll("#historyTable tbody tr")
+            .forEach(row => {
+                row.style.display =
+                    row.textContent.toLowerCase().includes(keyword)
+                    ? ""
+                    : "none";
+            });
+    });
+</script>
+
+</body>
+</html>

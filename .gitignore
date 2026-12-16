@@ -1,0 +1,16 @@
+﻿__pycache__/
+*.py[cod]
+venv/
+env/
+.venv/
+*.db
+coffee_history.db
+static/uploads/
+static/results/
+*.pt
+runs/
+coffee_beans_defect.v2i.yolov8/
+.env
+*.log
+.vscode/
+.idea/
